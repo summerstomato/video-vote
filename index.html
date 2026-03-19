@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>视频作品投票系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0d0a1a;
+      --bg-secondary: #1a1225;
+      --accent-pink: #ff4d8d;
+      --accent-purple: #9d4edd;
+      --accent-blue: #7b2cbf;
+      --text-primary: #f8f0ff;
+      --text-secondary: #c9b8d9;
+      --card-bg: rgba(26, 18, 37, 0.85);
+      --border-glow: rgba(157, 78, 221, 0.4);
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    .font-tech { font-family: 'Orbitron', monospace; }
+    
+    .bg-animated {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(157, 78, 221, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(255, 77, 141, 0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(123, 44, 191, 0.1) 0%, transparent 70%),
+        linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+    }
+    
+    .bg-grid {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+      background-image: 
+        linear-gradient(rgba(157, 78, 221, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(157, 78, 221, 0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridMove 20s linear infinite;
+    }
+    
+    @keyframes gridMove {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(50px, 50px); }
+    }
+    
+    .particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: float 15s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0) translateX(0) scale(1); opacity: 0.6; }
+      25% { transform: translateY(-30px) translateX(15px) scale(1.1); opacity: 0.8; }
+      50% { transform: translateY(-15px) translateX(-10px) scale(0.9); opacity: 0.5; }
+      75% { transform: translateY(-40px) translateX(20px) scale(1.05); opacity: 0.7; }
+    }
+    
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-glow);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .card:hover {
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 30px rgba(255, 77, 141, 0.2), 0 0 60px rgba(157, 78, 221, 0.1);
+      transform: translateY(-4px);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-pink) 0%, var(--accent-purple) 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 28px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s ease;
+    }
+    
+    .btn-primary:hover::before { left: 100%; }
+    .btn-primary:hover {
+      transform: scale(1.02);
+      box-shadow: 0 8px 30px rgba(255, 77, 141, 0.4);
+    }
+    
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--accent-purple);
+      border-radius: 12px;
+      padding: 12px 28px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      background: rgba(157, 78, 221, 0.2);
+      border-color: var(--accent-pink);
+    }
+    
+    .input-field {
+      background: rgba(13, 10, 26, 0.8);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--text-primary);
+      font-size: 15px;
+      width: 100%;
+      transition: all 0.3s ease;
+    }
+    
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 20px rgba(255, 77, 141, 0.2);
+    }
+    
+    .input-field::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.6;
+    }
+    
+    .video-container {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+    
+    .video-container video,
+    .video-container iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    
+    .vote-btn {
+      background: linear-gradient(135deg, var(--accent-pink) 0%, var(--accent-purple) 100%);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 14px;
+    }
+    
+    .vote-btn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px rgba(255, 77, 141, 0.5);
+    }
+    
+    .vote-btn:disabled {
+      background: linear-gradient(135deg, #444 0%, #333 100%);
+      cursor: not-allowed;
+    }
+    
+    .vote-btn.voted {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .modal-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-glow);
+      border-radius: 20px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: scale(0.9) translateY(20px);
+      transition: all 0.3s ease;
+    }
+    
+    .modal-overlay.active .modal-content {
+      transform: scale(1) translateY(0);
+    }
+    
+    .progress-bar {
+      height: 8px;
+      background: rgba(157, 78, 221, 0.2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-pink), var(--accent-purple));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+    
+    .tab-btn {
+      padding: 12px 24px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-weight: 500;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    
+    .tab-btn.active { color: var(--accent-pink); }
+    
+    .tab-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      width: 0; height: 2px;
+      background: var(--accent-pink);
+      transition: all 0.3s ease;
+      transform: translateX(-50%);
+    }
+    
+    .tab-btn.active::after { width: 80%; }
+    
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-pink); }
+    
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-in { animation: fadeInUp 0.6s ease forwards; }
+    
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    
+    .stat-number {
+      font-family: 'Orbitron', monospace;
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .video-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, transparent 0%, rgba(13, 10, 26, 0.8) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .video-overlay:hover {
+      background: linear-gradient(180deg, rgba(157, 78, 221, 0.2) 0%, rgba(13, 10, 26, 0.9) 100%);
+    }
+    
+    .play-icon {
+      width: 60px; height: 60px;
+      background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+    
+    .video-overlay:hover .play-icon {
+      transform: scale(1.1);
+      box-shadow: 0 0 40px rgba(255, 77, 141, 0.6);
+    }
+    
+    .textarea-field {
+      background: rgba(13, 10, 26, 0.8);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--text-primary);
+      font-size: 15px;
+      width: 100%;
+      resize: vertical;
+      min-height: 80px;
+      transition: all 0.3s ease;
+    }
+    
+    .textarea-field:focus {
+      outline: none;
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 20px rgba(255, 77, 141, 0.2);
+    }
+    
+    .upload-area {
+      border: 2px dashed var(--border-glow);
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .upload-area:hover {
+      border-color: var(--accent-pink);
+      background: rgba(157, 78, 221, 0.1);
+    }
+    
+    .upload-area.dragover {
+      border-color: var(--accent-pink);
+      background: rgba(255, 77, 141, 0.1);
+    }
+    
+    .upload-progress {
+      height: 4px;
+      background: rgba(157, 78, 221, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    
+    .upload-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-pink), var(--accent-purple));
+      transition: width 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-animated"></div>
+  <div class="bg-grid"></div>
+  <div id="particles"></div>
+  
+  <div id="app" class="min-h-screen">
+    <header class="sticky top-0 z-50 backdrop-blur-lg" style="background: rgba(13, 10, 26, 0.9); border-bottom: 1px solid var(--border-glow);">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-tech text-lg font-bold tracking-wider" style="color: var(--accent-pink);">VIDEO VOTE</h1>
+            <p class="text-xs" style="color: var(--text-secondary);">视频作品投票系统</p>
+          </div>
+        </div>
+        <button id="adminBtn" class="btn-secondary text-sm">
+          <span class="flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            管理
+          </span>
+        </button>
+      </div>
+    </header>
+    
+    <main id="mainContent" class="max-w-7xl mx-auto px-4 py-8">
+      <div id="voteStatus" class="card p-6 mb-8 animate-in">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-tech text-xl mb-2" style="color: var(--accent-pink);" id="eventTitle">视频作品评选</h2>
+            <p id="voteDateInfo" style="color: var(--text-secondary);">投票时间：加载中...</p>
+          </div>
+          <div class="flex items-center gap-6">
+            <div class="text-center">
+              <p class="stat-number" id="totalVotes">0</p>
+              <p class="text-sm" style="color: var(--text-secondary);">总投票数</p>
+            </div>
+            <div class="text-center">
+              <p class="stat-number" id="videoCount">0</p>
+              <p class="text-sm" style="color: var(--text-secondary);">作品数量</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="employeeCodeSection" class="card p-6 mb-8 animate-in" style="animation-delay: 0.1s;">
+        <h3 class="font-medium mb-4 flex items-center gap-2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-purple);">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          输入员工编码参与投票
+        </h3>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input type="text" id="employeeCode" class="input-field flex-1" placeholder="请输入您的员工编码" maxlength="20">
+          <button id="confirmCode" class="btn-primary whitespace-nowrap">确认参与</button>
+        </div>
+        <p id="codeMessage" class="mt-3 text-sm" style="color: var(--text-secondary);"></p>
+        <p id="voteRemaining" class="mt-2 text-sm hidden" style="color: var(--accent-pink);"></p>
+      </div>
+      
+      <div id="videoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      
+      <div id="emptyState" class="text-center py-20 hidden">
+        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="mx-auto mb-4" style="color: var(--text-secondary);">
+          <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+          <line x1="7" y1="2" x2="7" y2="22"></line>
+          <line x1="17" y1="2" x2="17" y2="22"></line>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+        </svg>
+        <h3 class="text-xl font-medium mb-2" style="color: var(--text-secondary);">暂无视频作品</h3>
+        <p style="color: var(--text-secondary);">管理员尚未添加视频作品</p>
+      </div>
+    </main>
+  </div>
+  
+  <!-- 登录弹窗 -->
+  <div id="loginModal" class="modal-overlay">
+    <div class="modal-content p-8 max-w-md">
+      <h2 class="font-tech text-2xl mb-6 text-center" style="color: var(--accent-pink);">管理员登录</h2>
+      <div class="space-y-4">
+        <input type="password" id="adminPassword" class="input-field" placeholder="请输入管理员密码">
+        <div class="flex gap-3">
+          <button id="loginCancel" class="btn-secondary flex-1">取消</button>
+          <button id="loginConfirm" class="btn-primary flex-1">登录</button>
+        </div>
+      </div>
+      <p id="loginError" class="mt-4 text-sm text-center hidden" style="color: #ef4444;">密码错误，请重试</p>
+    </div>
+  </div>
+  
+  <!-- 管理面板 -->
+  <div id="adminModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="p-4 border-b" style="border-color: var(--border-glow);">
+        <div class="flex items-center justify-between">
+          <h2 class="font-tech text-xl" style="color: var(--accent-pink);">管理面板</h2>
+          <button id="closeAdmin" class="p-2 rounded-lg transition-colors hover:bg-white hover:bg-opacity-10">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="flex mt-4 border-b" style="border-color: var(--border-glow);">
+          <button class="tab-btn active" data-tab="settings">投票设置</button>
+          <button class="tab-btn" data-tab="videos">视频管理</button>
+          <button class="tab-btn" data-tab="results">投票结果</button>
+        </div>
+      </div>
+      
+      <!-- 设置 -->
+      <div id="settingsPanel" class="p-6 tab-panel">
+        <div class="space-y-4">
+          <div>
+            <label class="block mb-2 font-medium text-sm">活动标题</label>
+            <input type="text" id="eventTitleInput" class="input-field" placeholder="输入活动标题" maxlength="50">
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block mb-2 font-medium text-sm">开始日期</label>
+              <input type="date" id="startDate" class="input-field">
+            </div>
+            <div>
+              <label class="block mb-2 font-medium text-sm">结束日期</label>
+              <input type="date" id="endDate" class="input-field">
+            </div>
+          </div>
+          <div>
+            <label class="block mb-2 font-medium text-sm">每人可投票数</label>
+            <input type="number" id="maxVotes" class="input-field" min="1" max="30" value="3">
+          </div>
+          <div>
+            <label class="block mb-2 font-medium text-sm">管理员密码</label>
+            <input type="password" id="newPassword" class="input-field" placeholder="留空则不修改">
+          </div>
+          <button id="saveSettings" class="btn-primary w-full">保存设置</button>
+        </div>
+      </div>
+      
+      <!-- 视频管理 -->
+      <div id="videosPanel" class="p-6 tab-panel hidden">
+        <button id="addVideoBtn" class="btn-primary mb-4 w-full">
+          <span class="flex items-center justify-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            上传新视频
+          </span>
+        </button>
+        
+        <div id="videoForm" class="card p-4 mb-4 hidden">
+          <h3 class="font-medium mb-4" id="videoFormTitle">上传视频</h3>
+          <input type="hidden" id="editingVideoId">
+          <div class="space-y-4">
+            <div>
+              <label class="block mb-2 text-sm">视频标题</label>
+              <input type="text" id="videoTitle" class="input-field" placeholder="输入视频标题" maxlength="30">
+            </div>
+            
+            <!-- 上传区域 -->
+            <div>
+              <label class="block mb-2 text-sm">上传视频文件</label>
+              <div id="uploadArea" class="upload-area">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="mx-auto mb-2" style="color: var(--accent-purple);">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <p style="color: var(--text-secondary);">点击选择视频或拖拽到此处</p>
+                <p class="text-xs mt-1" style="color: var(--text-secondary);">支持 MP4、MOV、WebM 格式</p>
+                <input type="file" id="videoFile" accept="video/*" class="hidden">
+              </div>
+              <div id="uploadProgress" class="upload-progress hidden">
+                <div id="uploadProgressBar" class="upload-progress-bar" style="width: 0%;"></div>
+              </div>
+              <p id="uploadStatus" class="text-sm mt-2 hidden" style="color: var(--accent-pink);"></p>
+            </div>
+            
+            <div>
+              <label class="block mb-2 text-sm">或输入视频链接</label>
+              <input type="text" id="videoUrl" class="input-field" placeholder="支持YouTube、B站链接或直链">
+            </div>
+            
+            <div>
+              <label class="block mb-2 text-sm">视频简介（50字以内）</label>
+              <textarea id="videoDesc" class="textarea-field" placeholder="输入视频简介" maxlength="50"></textarea>
+              <p class="text-xs mt-1" style="color: var(--text-secondary);">已输入 <span id="descCount">0</span>/50 字</p>
+            </div>
+            
+            <div class="flex gap-3">
+              <button id="cancelVideo" class="btn-secondary flex-1">取消</button>
+              <button id="saveVideo" class="btn-primary flex-1">保存</button>
+            </div>
+          </div>
+        </div>
+        
+        <div id="adminVideoList" class="space-y-3 max-h-80 overflow-y-auto"></div>
+      </div>
+      
+      <!-- 结果 -->
+      <div id="resultsPanel" class="p-6 tab-panel hidden">
+        <div class="mb-4 flex gap-3">
+          <button id="exportResults" class="btn-secondary text-sm flex-1">导出结果</button>
+          <button id="clearVotes" class="btn-secondary text-sm" style="border-color: #ef4444; color: #ef4444;">清空投票</button>
+        </div>
+        <div id="resultsList" class="space-y-3 max-h-80 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 视频播放 -->
+  <div id="videoModal" class="modal-overlay">
+    <div class="modal-content max-w-4xl">
+      <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-glow);">
+        <h3 id="videoModalTitle" class="font-medium">视频播放</h3>
+        <button id="closeVideo" class="p-2 rounded-lg transition-colors hover:bg-white hover:bg-opacity-10">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4">
+        <div class="video-container mb-4" id="videoPlayer"></div>
+        <p id="videoModalDesc" style="color: var(--text-secondary);"></p>
+        <div class="mt-4 flex items-center justify-between">
+          <div>
+            <span style="color: var(--text-secondary);">当前票数：</span>
+            <span class="font-tech text-xl" style="color: var(--accent-pink);" id="videoModalVotes">0</span>
+          </div>
+          <button id="modalVoteBtn" class="vote-btn">投票</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl z-50 transition-all duration-300 opacity-0 translate-y-4 pointer-events-none" style="background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));">
+    <p id="toastMessage">操作成功</p>
+  </div>
+
+  <script>
+    // ============ 数据存储 ============
+    const DB_NAME = 'videoVoteDB';
+    
+    let db = {
+      settings: {
+        title: '年度优秀视频作品评选',
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        maxVotesPerPerson: 3,
+        adminPassword: 'admin123'
+      },
+      videos: [],
+      votes: {}
+    };
+    
+    // 从 localStorage 加载数据
+    function loadData() {
+      const saved = localStorage.getItem(DB_NAME);
+      if (saved) {
+        try {
+          db = JSON.parse(saved);
+        } catch (e) {
+          console.error('数据加载失败', e);
+        }
+      }
+    }
+    
+    function saveData() {
+      localStorage.setItem(DB_NAME, JSON.stringify(db));
+    }
+    
+    // ============ DOM ============
+    const $ = id => document.getElementById(id);
+    
+    // ============ 粒子 ============
+    function createParticles() {
+      const container = $('particles');
+      if (!container) return;
+      container.innerHTML = '';
+      const colors = ['#ff4d8d', '#9d4edd', '#7b2cbf', '#ff7eb3'];
+      
+      for (let i = 0; i < 15; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const size = Math.max(4, Math.random() * 8 + 4);
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        p.style.cssText = `
+          width: ${size}px; height: ${size}px;
+          background: ${color};
+          left: ${Math.random() * 100}%;
+          top: ${Math.random() * 100}%;
+          animation-delay: ${Math.random() * 5}s;
+          animation-duration: ${15 + Math.random() * 10}s;
+          box-shadow: 0 0 ${size * 2}px ${color};
+        `;
+        container.appendChild(p);
+      }
+    }
+    
+    // ============ 工具函数 ============
+    function showToast(msg) {
+      const toast = $('toast');
+      $('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+    
+    function generateId() {
+      return 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    function isVotingActive() {
+      const today = new Date().toISOString().split('T')[0];
+      return today >= db.settings.startDate && today <= db.settings.endDate;
+    }
+    
+    function getVoteCount(videoId) {
+      return (db.votes[videoId] || []).length;
+    }
+    
+    function getEmployeeVoteCount(code) {
+      let count = 0;
+      Object.values(db.votes).forEach(v => {
+        if (v.includes(code)) count++;
+      });
+      return count;
+    }
+    
+    function hasVoted(videoId, code) {
+      return (db.votes[videoId] || []).includes(code);
+    }
+    
+    // ============ 视频解析 ============
+    function parseVideoUrl(url) {
+      if (!url) return null;
+      
+      // YouTube
+      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) return { type: 'youtube', id: ytMatch[1] };
+      
+      // B站
+      const biliMatch = url.match(/(?:bilibili\.com\/video\/)?(BV[a-zA-Z0-9]+)/);
+      if (biliMatch) return { type: 'bilibili', id: biliMatch[1] };
+      
+      // 直链或已上传
+      return { type: 'direct', url: url };
+    }
+    
+    function getVideoEmbed(video) {
+      if (!video || !video.url) return '<p style="color:var(--text-secondary);text-align:center;padding:40px;">视频加载失败</p>';
+      
+      const parsed = parseVideoUrl(video.url);
+      if (!parsed) return '<p style="color:var(--text-secondary);text-align:center;padding:40px;">视频链接无效</p>';
+      
+      if (parsed.type === 'youtube') {
+        return `<iframe src="https://www.youtube.com/embed/${parsed.id}?autoplay=1" frameborder="0" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>`;
+      }
+      if (parsed.type === 'bilibili') {
+        return `<iframe src="https://player.bilibili.com/player.html?bvid=${parsed.id}&autoplay=1" frameborder="0" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>`;
+      }
+      
+      return `<video controls autoplay playsinline><source src="${parsed.url}" type="video/mp4">您的浏览器不支持视频播放</video>`;
+    }
+    
+    function getThumbnail(video) {
+      if (!video || !video.url) return null;
+      const parsed = parseVideoUrl(video.url);
+      if (parsed && parsed.type === 'youtube') {
+        return `https://img.youtube.com/vi/${parsed.id}/hqdefault.jpg`;
+      }
+      if (video.thumbnail) return video.thumbnail;
+      return null;
+    }
+    
+    // ============ 渲染 ============
+    let currentEmployee = localStorage.getItem('currentEmployee') || '';
+    let currentVideoId = null;
+    
+    function renderMain() {
+      $('eventTitle').textContent = db.settings.title;
+      $('voteDateInfo').textContent = `投票时间：${db.settings.startDate} 至 ${db.settings.endDate}`;
+      
+      if (!isVotingActive()) {
+        $('voteDateInfo').innerHTML = `<span style="color:#ef4444;">投票已结束或未开始</span>`;
+      }
+      
+      let total = 0;
+      Object.values(db.votes).forEach(v => total += v.length);
+      $('totalVotes').textContent = total;
+      $('videoCount').textContent = db.videos.length;
+      
+      if (db.videos.length === 0) {
+        $('videoGrid').classList.add('hidden');
+        $('emptyState').classList.remove('hidden');
+        return;
+      }
+      
+      $('videoGrid').classList.remove('hidden');
+      $('emptyState').classList.add('hidden');
+      
+      $('videoGrid').innerHTML = db.videos.map((v, i) => {
+        const votes = getVoteCount(v.id);
+        const voted = currentEmployee && hasVoted(v.id, currentEmployee);
+        const thumb = getThumbnail(v);
+        
+        return `
+          <div class="card overflow-hidden animate-in" style="animation-delay:${i * 0.08}s;">
+            <div class="video-container" onclick="openVideo('${v.id}')">
+              ${thumb ? 
+                `<img src="${thumb}" alt="${v.title}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;">` :
+                `<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1a1225,#2d1f3d);display:flex;align-items:center;justify-content:center;">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="color:var(--accent-purple);">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                </div>`
+              }
+              <div class="video-overlay">
+                <div class="play-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="p-4">
+              <h3 class="font-medium mb-2 truncate">${v.title}</h3>
+              <p class="text-sm mb-3 line-clamp-2" style="color:var(--text-secondary);">${v.desc || '暂无简介'}</p>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="font-tech text-lg" style="color:var(--accent-pink);">${votes}</span>
+                  <span class="text-sm" style="color:var(--text-secondary);">票</span>
+                </div>
+                <button class="vote-btn ${voted ? 'voted':''}" onclick="handleVote('${v.id}')" ${!currentEmployee || !isVotingActive() ? 'disabled' : ''}>
+                  ${voted ? '已投票' : '投票'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      updateEmployeeStatus();
+    }
+    
+    function updateEmployeeStatus() {
+      if (currentEmployee) {
+        const used = getEmployeeVoteCount(currentEmployee);
+        const remain = db.settings.maxVotesPerPerson - used;
+        $('voteRemaining').classList.remove('hidden');
+        $('voteRemaining').textContent = `您已投票 ${used} 次，剩余 ${remain} 次投票机会`;
+        $('employeeCode').value = currentEmployee;
+        $('employeeCode').disabled = true;
+        $('confirmCode').textContent = '更换用户';
+      } else {
+        $('voteRemaining').classList.add('hidden');
+        $('employeeCode').disabled = false;
+        $('confirmCode').textContent = '确认参与';
+      }
+    }
+    
+    function renderAdminVideos() {
+      if (db.videos.length === 0) {
+        $('adminVideoList').innerHTML = '<p class="text-center py-8" style="color:var(--text-secondary);">暂无视频</p>';
+        return;
+      }
+      
+      $('adminVideoList').innerHTML = db.videos.map(v => `
+        <div class="card p-3 flex items-center justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <h4 class="font-medium truncate text-sm">${v.title}</h4>
+            <p class="text-xs truncate" style="color:var(--text-secondary);">${v.desc || '暂无简介'}</p>
+            <p class="text-xs mt-1" style="color:var(--accent-pink);">票数: ${getVoteCount(v.id)}</p>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            <button onclick="editVideo('${v.id}')" class="p-2 rounded-lg hover:bg-white hover:bg-opacity-10" style="color:var(--accent-purple);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </button>
+            <button onclick="deleteVideo('${v.id}')" class="p-2 rounded-lg hover:bg-white hover:bg-opacity-10" style="color:#ef4444;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    function renderResults() {
+      const sorted = [...db.videos].sort((a, b) => getVoteCount(b.id) - getVoteCount(a.id));
+      
+      if (sorted.length === 0) {
+        $('resultsList').innerHTML = '<p class="text-center py-8" style="color:var(--text-secondary);">暂无数据</p>';
+        return;
+      }
+      
+      const max = Math.max(...sorted.map(v => getVoteCount(v.id)), 1);
+      
+      $('resultsList').innerHTML = sorted.map((v, i) => {
+        const votes = getVoteCount(v.id);
+        const pct = Math.round((votes / max) * 100);
+        return `
+          <div class="card p-3">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="font-tech text-sm" style="color:${i < 3 ? 'var(--accent-pink)' : 'var(--text-secondary)'};">#${i + 1}</span>
+                <span class="text-sm truncate">${v.title}</span>
+              </div>
+              <span class="font-tech text-sm" style="color:var(--accent-pink);">${votes} 票</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // ============ 视频弹窗 ============
+    window.openVideo = function(id) {
+      currentVideoId = id;
+      const v = db.videos.find(x => x.id === id);
+      if (!v) return;
+      
+      $('videoModalTitle').textContent = v.title;
+      $('videoModalDesc').textContent = v.desc || '暂无简介';
+      $('videoModalVotes').textContent = getVoteCount(id);
+      $('videoPlayer').innerHTML = getVideoEmbed(v);
+      
+      const voted = currentEmployee && hasVoted(id, currentEmployee);
+      $('modalVoteBtn').textContent = voted ? '已投票' : '投票';
+      $('modalVoteBtn').classList.toggle('voted', voted);
+      $('modalVoteBtn').disabled = !currentEmployee || !isVotingActive();
+      
+      $('videoModal').classList.add('active');
+    };
+    
+    function closeVideoModal() {
+      $('videoModal').classList.remove('active');
+      $('videoPlayer').innerHTML = '';
+      currentVideoId = null;
+    }
+    
+    window.handleVote = function(id) {
+      if (!currentEmployee) {
+        showToast('请先输入员工编码');
+        $('employeeCode').focus();
+        return;
+      }
+      if (!isVotingActive()) {
+        showToast('当前不在投票时间内');
+        return;
+      }
+      if (hasVoted(id, currentEmployee)) {
+        showToast('您已为该视频投过票');
+        return;
+      }
+      if (getEmployeeVoteCount(currentEmployee) >= db.settings.maxVotesPerPerson) {
+        showToast('您已用完所有投票机会');
+        return;
+      }
+      
+      if (!db.votes[id]) db.votes[id] = [];
+      db.votes[id].push(currentEmployee);
+      saveData();
+      
+      showToast('投票成功');
+      renderMain();
+      
+      if (currentVideoId === id) {
+        $('videoModalVotes').textContent = getVoteCount(id);
+        $('modalVoteBtn').textContent = '已投票';
+        $('modalVoteBtn').classList.add('voted');
+        $('modalVoteBtn').disabled = true;
+      }
+    };
+    
+    window.editVideo = function(id) {
+      const v = db.videos.find(x => x.id === id);
+      if (!v) return;
+      
+      $('editingVideoId').value = id;
+      $('videoTitle').value = v.title;
+      $('videoUrl').value = v.url;
+      $('videoDesc').value = v.desc || '';
+      $('descCount').textContent = (v.desc || '').length;
+      $('videoFormTitle').textContent = '编辑视频';
+      $('videoForm').classList.remove('hidden');
+    };
+    
+    window.deleteVideo = function(id) {
+      if (!confirm('确定删除此视频？投票记录也会清除。')) return;
+      
+      db.videos = db.videos.filter(v => v.id !== id);
+      delete db.votes[id];
+      saveData();
+      
+      showToast('已删除');
+      renderAdminVideos();
+      renderMain();
+    };
+    
+    // ============ 文件上传 ============
+    let uploadedVideoUrl = '';
+    
+    async function uploadVideo(file) {
+      return new Promise((resolve, reject) => {
+        // 使用 Base64 存储小视频（限制20MB）
+        if (file.size > 20 * 1024 * 1024) {
+          reject(new Error('视频文件不能超过20MB'));
+          return;
+        }
+        
+        $('uploadProgress').classList.remove('hidden');
+        $('uploadProgressBar').style.width = '0%';
+        $('uploadStatus').classList.remove('hidden');
+        $('uploadStatus').textContent = '正在处理...';
+        
+        const reader = new FileReader();
+        
+        reader.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 50);
+            $('uploadProgressBar').style.width = pct + '%';
+          }
+        };
+        
+        reader.onload = () => {
+          $('uploadProgressBar').style.width = '100%';
+          $('uploadStatus').textContent = '处理完成';
+          
+          // 存储为 Blob URL（用于本地预览）和 Base64（用于存储）
+          const blobUrl = URL.createObjectURL(file);
+          
+          // 存储到 IndexedDB 或 localStorage（小文件）
+          try {
+            const videoData = {
+              name: file.name,
+              type: file.type,
+              data: reader.result,
+              url: blobUrl
+            };
+            
+            // 存储到专门的视频存储
+            let videoStore = JSON.parse(localStorage.getItem('videoStore') || '{}');
+            const vid = 'vid_' + Date.now();
+            videoStore[vid] = videoData;
+            localStorage.setItem('videoStore', JSON.stringify(videoStore));
+            
+            setTimeout(() => {
+              $('uploadProgress').classList.add('hidden');
+              resolve({ url: vid, isLocal: true });
+            }, 500);
+          } catch (e) {
+            // 如果存储失败，使用 Blob URL（仅当前会话有效）
+            console.warn('视频存储失败，使用临时链接:', e);
+            $('uploadProgress').classList.add('hidden');
+            resolve({ url: blobUrl, isLocal: true, isTemp: true });
+          }
+        };
+        
+        reader.onerror = () => {
+          $('uploadProgress').classList.add('hidden');
+          reject(new Error('文件读取失败'));
+        };
+        
+        reader.readAsDataURL(file);
+      });
+    }
+    
+    function getLocalVideoUrl(vid) {
+      try {
+        const videoStore = JSON.parse(localStorage.getItem('videoStore') || '{}');
+        const videoData = videoStore[vid];
+        if (videoData && videoData.data) {
+          return videoData.data;
+        }
+      } catch (e) {}
+      return vid;
+    }
+    
+    // ============ 事件绑定 ============
+    $('adminBtn').onclick = () => {
+      $('loginModal').classList.add('active');
+      $('adminPassword').value = '';
+      $('loginError').classList.add('hidden');
+    };
+    
+    $('loginCancel').onclick = () => $('loginModal').classList.remove('active');
+    
+    $('loginConfirm').onclick = () => {
+      if ($('adminPassword').value === db.settings.adminPassword) {
+        $('loginModal').classList.remove('active');
+        $('adminModal').classList.add('active');
+        
+        $('eventTitleInput').value = db.settings.title;
+        $('startDate').value = db.settings.startDate;
+        $('endDate').value = db.settings.endDate;
+        $('maxVotes').value = db.settings.maxVotesPerPerson;
+        $('newPassword').value = '';
+        
+        renderAdminVideos();
+        renderResults();
+      } else {
+        $('loginError').classList.remove('hidden');
+      }
+    };
+    
+    $('adminPassword').onkeypress = (e) => {
+      if (e.key === 'Enter') $('loginConfirm').click();
+    };
+    
+    $('closeAdmin').onclick = () => {
+      $('adminModal').classList.remove('active');
+      $('videoForm').classList.add('hidden');
+    };
+    
+    // 标签页
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        $(btn.dataset.tab + 'Panel').classList.remove('hidden');
+        if (btn.dataset.tab === 'results') renderResults();
+        if (btn.dataset.tab === 'videos') renderAdminVideos();
+      };
+    });
+    
+    $('saveSettings').onclick = () => {
+      db.settings.title = $('eventTitleInput').value || '视频作品评选';
+      db.settings.startDate = $('startDate').value;
+      db.settings.endDate = $('endDate').value;
+      db.settings.maxVotesPerPerson = parseInt($('maxVotes').value) || 3;
+      if ($('newPassword').value) {
+        db.settings.adminPassword = $('newPassword').value;
+      }
+      saveData();
+      showToast('设置已保存');
+      renderMain();
+    };
+    
+    $('addVideoBtn').onclick = () => {
+      $('editingVideoId').value = '';
+      $('videoTitle').value = '';
+      $('videoUrl').value = '';
+      $('videoDesc').value = '';
+      $('descCount').textContent = '0';
+      $('videoFormTitle').textContent = '上传视频';
+      $('uploadStatus').classList.add('hidden');
+      $('uploadProgress').classList.add('hidden');
+      uploadedVideoUrl = '';
+      $('videoForm').classList.remove('hidden');
+    };
+    
+    $('cancelVideo').onclick = () => $('videoForm').classList.add('hidden');
+    
+    $('videoDesc').oninput = () => {
+      $('descCount').textContent = $('videoDesc').value.length;
+    };
+    
+    // 文件上传区域
+    const uploadArea = $('uploadArea');
+    const videoFile = $('videoFile');
+    
+    uploadArea.onclick = () => videoFile.click();
+    
+    uploadArea.ondragover = (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    };
+    
+    uploadArea.ondragleave = () => {
+      uploadArea.classList.remove('dragover');
+    };
+    
+    uploadArea.ondrop = async (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].type.startsWith('video/')) {
+        try {
+          const result = await uploadVideo(files[0]);
+          uploadedVideoUrl = result.url;
+          $('videoUrl').value = result.isTemp ? '(已上传 - 本次会话有效)' : '(已上传)';
+          $('videoUrl').disabled = true;
+          showToast('视频上传成功');
+        } catch (err) {
+          showToast(err.message || '上传失败');
+        }
+      }
+    };
+    
+    videoFile.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (file && file.type.startsWith('video/')) {
+        try {
+          const result = await uploadVideo(file);
+          uploadedVideoUrl = result.url;
+          $('videoUrl').value = '(已上传)';
+          $('videoUrl').disabled = true;
+          showToast('视频上传成功');
+        } catch (err) {
+          showToast(err.message || '上传失败');
+        }
+      }
+    };
+    
+    $('saveVideo').onclick = () => {
+      const title = $('videoTitle').value.trim();
+      const url = uploadedVideoUrl || $('videoUrl').value.trim();
+      const desc = $('videoDesc').value.trim();
+      
+      if (!title) {
+        showToast('请填写视频标题');
+        return;
+      }
+      if (!url) {
+        showToast('请上传视频或填写链接');
+        return;
+      }
+      
+      const editingId = $('editingVideoId').value;
+      
+      if (editingId) {
+        const idx = db.videos.findIndex(v => v.id === editingId);
+        if (idx !== -1) {
+          db.videos[idx] = { ...db.videos[idx], title, url, desc };
+        }
+      } else {
+        db.videos.push({
+          id: generateId(),
+          title,
+          url,
+          desc,
+          createdAt: new Date().toISOString()
+        });
+      }
+      
+      saveData();
+      showToast(editingId ? '已更新' : '已添加');
+      $('videoForm').classList.add('hidden');
+      $('videoUrl').disabled = false;
+      uploadedVideoUrl = '';
+      renderAdminVideos();
+      renderMain();
+    };
+    
+    $('exportResults').onclick = () => {
+      const sorted = [...db.videos].sort((a, b) => getVoteCount(b.id) - getVoteCount(a.id));
+      let csv = '排名,视频标题,票数,简介\n';
+      sorted.forEach((v, i) => {
+        csv += `${i + 1},"${v.title}",${getVoteCount(v.id)},"${v.desc || ''}"\n`;
+      });
+      
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `投票结果_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      showToast('已导出');
+    };
+    
+    $('clearVotes').onclick = () => {
+      if (!confirm('确定清空所有投票记录？不可恢复！')) return;
+      db.votes = {};
+      saveData();
+      showToast('已清空');
+      renderResults();
+      renderMain();
+    };
+    
+    $('confirmCode').onclick = () => {
+      const code = $('employeeCode').value.trim();
+      if (!code) {
+        showToast('请输入员工编码');
+        return;
+      }
+      
+      if (currentEmployee === code) {
+        currentEmployee = '';
+        localStorage.removeItem('currentEmployee');
+        $('codeMessage').textContent = '';
+        showToast('已退出');
+      } else {
+        currentEmployee = code;
+        localStorage.setItem('currentEmployee', code);
+        $('codeMessage').textContent = '员工编码已确认';
+        $('codeMessage').style.color = '#22c55e';
+        showToast('欢迎参与投票');
+      }
+      renderMain();
+    };
+    
+    $('employeeCode').onkeypress = (e) => {
+      if (e.key === 'Enter') $('confirmCode').click();
+    };
+    
+    $('closeVideo').onclick = closeVideoModal;
+    $('videoModal').onclick = (e) => {
+      if (e.target === $('videoModal')) closeVideoModal();
+    };
+    
+    $('modalVoteBtn').onclick = () => {
+      if (currentVideoId) handleVote(currentVideoId);
+    };
+    
+    $('loginModal').onclick = (e) => {
+      if (e.target === $('loginModal')) $('loginModal').classList.remove('active');
+    };
+    
+    $('adminModal').onclick = (e) => {
+      if (e.target === $('adminModal')) {
+        $('adminModal').classList.remove('active');
+        $('videoForm').classList.add('hidden');
+      }
+    };
+    
+    // ============ 初始化 ============
+    loadData();
+    createParticles();
+    renderMain();
+    
+    if (currentEmployee) {
+      $('codeMessage').textContent = '欢迎回来';
+      $('codeMessage').style.color = '#22c55e';
+    }
+  </script>
+</body>
+</html>
